@@ -393,10 +393,11 @@ function parseRecipes(text) {
     const t = line.replace(/\*\*|__/g, '').trim(), h = t.match(/^(#{1,6})\s*(.+?)\s*#*$/);
     if (h) {
       const sec = SECTIONS.find(x => x[0].test(h[2]));
-      if (!sec && (!r || h[1].length <= level)) { level = h[1].length; start(h[2].replace(/^(レシピ名|料理名)\s*[:：]?\s*/, ''), line); continue; }
+      if (!sec && (!r || h[1].length <= level || !r.begun)) { if (r && !r.begun && h[1].length > level) out.pop(); // 「# レシピ集」のような全体の見出しは飛ばす
+        level = h[1].length; start(h[2].replace(/^(レシピ名|料理名)\s*[:：]?\s*/, ''), line); continue; }
       if (!r) { level = h[1].length - 1; start('', ''); }
       r.raw.push(line);
-      if (sec) { part = sec[1]; head = ''; } else if (part === 'ing') r.ing.push(`【${h[2]}】`); else head = h[2];
+      if (sec) { part = sec[1]; head = ''; r.begun = true; } else if (part === 'ing') r.ing.push(`【${h[2]}】`); else head = h[2];
       continue;
     }
     if (!r) continue;
@@ -412,8 +413,9 @@ function parseRecipes(text) {
   return out.map(finish);
 }
 function finish(r) {
-  const get = {}, notes = [];
-  for (const x of r.info) { const i = x.indexOf('：'); if (i > 0 && x.slice(i + 1)) get[x.slice(0, i)] = x.slice(i + 1); }
+  const get = {}, notes = [], none = x => /^(記載なし|不明|なし|-)?。?$/.test(x), known = x => x && !/^(記載なし|不明)/.test(x);
+  if (r.step.length === 1 && none(r.step[0])) { r.step = []; notes.push('【手順】記載なし'); }
+  for (const x of r.info) { const i = x.indexOf('：'); if (i > 0 && !none(x.slice(i + 1))) get[x.slice(0, i)] = x.slice(i + 1); }
   const { カテゴリ: kind = '', 分量: size = '', ...rest } = get, hit = KINDS.find(k => k[1].test(kind));
   if (kind && !hit) notes.push('【カテゴリ】' + kind);
   for (const [k, v] of Object.entries(rest)) notes.push(`【${k}】${v}`);
@@ -421,7 +423,7 @@ function finish(r) {
   const items = r.ing.filter(x => !/^材料名(：|$)/.test(x)).map(x => x.replace(/：$/, ''));
   const d = {
     name: r.name, genre: hit ? hit[0] : 'その他', count: [items.filter(x => x[0] !== '【').length, r.step.length, notes.length], raw: r.raw.join('\n').trim(),
-    title: ([rest.調理時間 && '調理時間 ' + rest.調理時間, size].filter(Boolean).join('・') || r.name).slice(0, 60),
+    title: ([known(rest.調理時間) && '調理時間 ' + rest.調理時間, known(size) && size].filter(Boolean).join('・') || r.note.find(x => x.length <= 40 && !/仮称|記載|不明|原文|画像|推定/.test(x)) || (known(rest.出典) && rest.出典 + 'より') || r.name).replace(/（[^）]*(記載|表記)[^）]*）/g, '').slice(0, 60),
     ingredients: [...(size ? ['【分量】' + size] : []), ...items].join('\n'), steps: [...r.step, ...notes].join('\n'), photoId: '',
   };
   d.bad = !d.name ? 'レシピ名がありません。「## レシピ名」の行に料理名を入れてください。' : d.name.length > 40 ? 'レシピ名が長すぎます（40文字まで）。' : !d.count[0] ? '材料が見つかりません。「### 材料」の下に書いてください。' : d.ingredients.length > 3000 || d.steps.length > 6000 ? '文章が長すぎます。' : '';
