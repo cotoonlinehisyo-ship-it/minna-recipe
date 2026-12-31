@@ -76,6 +76,8 @@ form label{display:block;margin:20px 0 6px;font-size:15px;font-weight:800}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 24px;max-width:90vw;width:max-content;font-weight:700;z-index:3}
 #toast:empty{display:none}
 #joinForm{text-align:left}#joinForm .main{width:100%;margin-top:6px;padding:13px}#invite{background:#fff3c4;border-radius:26px;padding:16px 22px;margin:18px 0 28px}#invite p{margin:0 0 10px}#invite form label{margin-top:20px}#invite input,#invite button{background-color:#fff}#invite .main{background-color:var(--ink)}
+#toImport{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e2dbfb;border-radius:22px;padding:14px 20px;text-decoration:none;font-weight:700;line-height:1.5}#toImport:hover{background:#d6ccf8}#toImport .sub{display:block;font-weight:500;color:var(--ink)}
+#impText{font-size:15px;line-height:1.6}#impList{list-style:none;padding:0;margin:20px 0 0}#impList li{background:var(--soft);border-radius:22px;padding:14px 20px;margin-bottom:10px}#impList b{font-size:18px;font-weight:800}#impList .tag{margin-right:8px;font-size:14px}#impList .err{min-height:0;margin:4px 0 0}
 dialog{border:0;border-radius:30px;color:var(--ink);max-width:400px;padding:16px 28px}dialog::backdrop{background:#35344a80}
 .grow{flex:1;min-width:0}#members input{margin-top:8px;font-size:14px}#members .acts{margin:12px 0 4px}#members .acts button{font-size:14px;padding:6px 14px}
 @media(max-width:560px){header{border-radius:0 0 28px 28px;padding:12px 16px}.brand{font-size:20px;gap:7px}.brand svg{width:44px;height:44px}#who{font-size:13px;gap:8px}main{padding:16px 16px 120px}
@@ -146,6 +148,7 @@ dialog{border:0;border-radius:30px;color:var(--ink);max-width:400px;padding:16px
 
   <section id="vForm" hidden>
     <h1 id="formTitle"></h1>
+    <a id="toImport" href="#/import"><span>フォーマットを貼って入れる<span class="sub">書き起こした文章やファイルから、自動で欄に分けます</span></span><span aria-hidden="true">→</span></a>
     <form id="form" novalidate>
       <label for="fPhoto">料理写真</label>
       <img id="fPrev" alt="選んだ写真" hidden>
@@ -162,6 +165,22 @@ dialog{border:0;border-radius:30px;color:var(--ink);max-width:400px;padding:16px
       <textarea id="fSteps" rows="6" maxlength="6000"></textarea>
       <p id="formErr" class="err" aria-live="polite"></p>
       <div class="acts"><button id="save" class="main">保存する</button><a id="cancel" class="btn">やめる</a></div>
+    </form>
+  </section>
+
+  <section id="vImport" hidden>
+    <a class="back" href="#/new">← 投稿画面へ</a>
+    <h1>フォーマットから入れる</h1>
+    <p class="sub">フォーマットに沿った文章を貼るか、ファイルを選んでください。レシピが2件以上でも、まとめて入れられます。</p>
+    <button id="impCopy" type="button">フォーマットをコピー</button>
+    <form id="impForm" novalidate>
+      <label for="impText">文章を貼る</label>
+      <textarea id="impText" rows="10" placeholder="## レシピ名&#10;&#10;### 基本情報&#10;- カテゴリ：洋食&#10;…"></textarea>
+      <label for="impFile">ファイルから入れる（.md・.txt）</label>
+      <input id="impFile" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple>
+      <ul id="impList" aria-live="polite"></ul>
+      <p id="impErr" class="err" aria-live="polite"></p>
+      <button id="impGo" class="main" hidden></button>
     </form>
   </section>
 
@@ -251,12 +270,12 @@ const ICONS = {
  "その他": "<svg viewBox=\"0 0 120 120\" aria-hidden=\"true\"><rect x=\"4\" y=\"56\" width=\"22\" height=\"15\" rx=\"7.500\" fill=\"#3c8a78\"/><rect x=\"94\" y=\"56\" width=\"22\" height=\"15\" rx=\"7.500\" fill=\"#3c8a78\"/><path d=\"M16 48h88v34q0 24-24 24H40q-24 0-24-24Z\" fill=\"#5fb8a2\"/><path d=\"M14 48c0-34 92-34 92 0Z\" fill=\"#fff\"/><rect x=\"10\" y=\"44\" width=\"100\" height=\"10\" rx=\"5\" fill=\"#3c8a78\"/><circle cx=\"60\" cy=\"17\" r=\"8\" fill=\"#ffb21f\"/><g fill=\"#35344a\"><circle cx=\"49\" cy=\"76\" r=\"3.4\"/><circle cx=\"71\" cy=\"76\" r=\"3.4\"/></g><path d=\"M55.5 79.5q4.5 5 9 0\" fill=\"none\" stroke=\"#35344a\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><g fill=\"#ff9db5\" opacity=\".85\"><ellipse cx=\"41\" cy=\"82\" rx=\"4.6\" ry=\"3\"/><ellipse cx=\"79\" cy=\"82\" rx=\"4.6\" ry=\"3\"/></g></svg>"
 };
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300C5.500 15.700 2.800 12.500 2.800 8.900A4.800 4.800 0 0 1 12 6.900a4.800 4.800 0 0 1 9.200 2c0 3.600-2.700 6.800-9.200 11.400Z"/></svg>';
-const VIEWS = ['vLoad', 'vGate', 'vList', 'vLikes', 'vDetail', 'vForm', 'vMembers'];
+const VIEWS = ['vLoad', 'vGate', 'vList', 'vLikes', 'vDetail', 'vForm', 'vImport', 'vMembers'];
 let me = null, data = null, genre = 'すべて', editing = null, photoJob = null, shownId = null, toastTimer;
 
 const show = v => {
   VIEWS.forEach(x => { $(x).hidden = x !== v; });
-  $('nav').hidden = ['vLoad', 'vGate', 'vForm'].includes(v);
+  $('nav').hidden = ['vLoad', 'vGate', 'vForm', 'vImport'].includes(v);
   $('nav').querySelectorAll('a').forEach(a => a.getAttribute('href') === place ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 };
 const toast = m => { $('toast').textContent = m; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 4000); };
@@ -344,11 +363,85 @@ function detail(r) {
   const reps = data.reports.filter(p => p.recipeId === r.id).sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
   $('reports').innerHTML = reps.map(p => `<div><span><b>${esc(p.authorName)}</b> <span class="sub">${day(p.createdAt)}</span><br><span class="keep">${esc(p.text)}</span></span>${p.authorId === me.id || me.admin ? `<button class="link" data-rep="${esc(p.id)}">削除</button>` : ''}</div>`).join('') || '<p class="sub">まだレポはありません。</p>';
 }
+// 決まったフォーマット（マークダウン）の文章を、レシピに分ける
+const FORMAT = `同じフォーマットで書き起こして
+## レシピ名
+
+### 基本情報
+- カテゴリ：
+- 分量：
+- 調理時間：
+- 出典：
+
+### 材料
+- 材料名：分量
+
+### 手順
+1. 
+2. 
+3. 
+
+### 補足
+-
+`;
+const SECTIONS = [[/^基本情報$/, 'info'], [/^材料/, 'ing'], [/^(手順|作り方|つくり方)/, 'step'], [/^(補足|メモ|コツ|ポイント)/, 'note']];
+const KINDS = [['お菓子', /菓子|デザート|スイーツ|おやつ|ケーキ/], ['中華', /中華|中国/], ['和食', /和/], ['洋食', /洋|イタリア|フレンチ|フランス/], ['その他', /^その他$/]];
+function parseRecipes(text) {
+  const out = []; let r = null, level = 0, part = '', head = '';
+  const start = (name, line) => { r = { name, info: [], ing: [], step: [], note: [], raw: line ? [line] : [] }; out.push(r); part = head = ''; };
+  for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+    const t = line.replace(/\*\*|__/g, '').trim(), h = t.match(/^(#{1,6})\s*(.+?)\s*#*$/);
+    if (h) {
+      const sec = SECTIONS.find(x => x[0].test(h[2]));
+      if (!sec && (!r || h[1].length <= level)) { level = h[1].length; start(h[2].replace(/^(レシピ名|料理名)\s*[:：]?\s*/, ''), line); continue; }
+      if (!r) { level = h[1].length - 1; start('', ''); }
+      r.raw.push(line);
+      if (sec) { part = sec[1]; head = ''; } else if (part === 'ing') r.ing.push(`【${h[2]}】`); else head = h[2];
+      continue;
+    }
+    if (!r) continue;
+    r.raw.push(line);
+    if (!t || !part || /^(```|-{3,}$|[-*・]$|[0-9０-９]+[.)．、]$)/.test(t)) continue;
+    const num = t.match(/^(?:[0-9０-９]+\s*[.)．、）]|[①-⑳])\s*(.+)$/), body = num ? num[1] : t.replace(/^[-*+・•]\s*/, '');
+    if (part === 'step') {
+      // 番号のない行は、前の手順の続きとしてつなぐ。番号が1つもなければ1行を1手順にする
+      if (num || !r.numbered) { r.step.push((head ? `（${head}）` : '') + body); head = ''; } else r.step[r.step.length - 1] += ' ' + body;
+      if (num) r.numbered = true;
+    } else r[part].push(part === 'note' ? body : body.replace(/\s*[:：]\s*/, '：'));
+  }
+  return out.map(finish);
+}
+function finish(r) {
+  const get = {}, notes = [];
+  for (const x of r.info) { const i = x.indexOf('：'); if (i > 0 && x.slice(i + 1)) get[x.slice(0, i)] = x.slice(i + 1); }
+  const { カテゴリ: kind = '', 分量: size = '', ...rest } = get, hit = KINDS.find(k => k[1].test(kind));
+  if (kind && !hit) notes.push('【カテゴリ】' + kind);
+  for (const [k, v] of Object.entries(rest)) notes.push(`【${k}】${v}`);
+  r.note.forEach(x => notes.push(x[0] === '【' ? x : '【補足】' + x));
+  const items = r.ing.filter(x => !/^材料名(：|$)/.test(x)).map(x => x.replace(/：$/, ''));
+  const d = {
+    name: r.name, genre: hit ? hit[0] : 'その他', count: [items.filter(x => x[0] !== '【').length, r.step.length, notes.length], raw: r.raw.join('\n').trim(),
+    title: ([rest.調理時間 && '調理時間 ' + rest.調理時間, size].filter(Boolean).join('・') || r.name).slice(0, 60),
+    ingredients: [...(size ? ['【分量】' + size] : []), ...items].join('\n'), steps: [...r.step, ...notes].join('\n'), photoId: '',
+  };
+  d.bad = !d.name ? 'レシピ名がありません。「## レシピ名」の行に料理名を入れてください。' : d.name.length > 40 ? 'レシピ名が長すぎます（40文字まで）。' : !d.count[0] ? '材料が見つかりません。「### 材料」の下に書いてください。' : d.ingredients.length > 3000 || d.steps.length > 6000 ? '文章が長すぎます。' : '';
+  d.warn = data.recipes.some(x => x.name === d.name) ? '同じ名前のレシピが、もうあります。' : '';
+  return d;
+}
+let found = [], draft = null, fromImport = false;
+function preview() {
+  const text = $('impText').value; found = parseRecipes(text); $('impErr').textContent = '';
+  if (text.trim() && !found.length) $('impErr').textContent = '「## レシピ名」の行が見つかりません。フォーマットの形になっているか確認してください。';
+  $('impList').innerHTML = found.map(d => `<li data-c="${d.genre}"><b>${esc(d.name || '（名前なし）')}</b><br><span class="tag">${d.genre}</span><span class="sub">材料${d.count[0]}・手順${d.count[1]}・メモ${d.count[2]}</span>${d.bad || d.warn ? `<p class="err">${d.bad || d.warn}</p>` : ''}</li>`).join('');
+  $('impGo').hidden = !found.length || found.some(d => d.bad);
+  $('impGo').textContent = found.length > 1 ? `${found.length}件まとめて投稿する` : '投稿画面で確認する';
+}
 async function openForm(r) {
   editing = r; photoJob = null;
   $('formTitle').textContent = r ? 'レシピを編集' : 'レシピを投稿';
-  for (const [id, k] of [['fTitle', 'title'], ['fName', 'name'], ['fIng', 'ingredients'], ['fSteps', 'steps']]) $(id).value = r ? r[k] : '';
-  $('fGenre').value = r ? r.genre : GENRES[0]; $('fPhoto').value = ''; $('formErr').textContent = '';
+  const from = r || draft; fromImport = !r && !!draft; draft = null; $('toImport').hidden = !!from;
+  for (const [id, k] of [['fTitle', 'title'], ['fName', 'name'], ['fIng', 'ingredients'], ['fSteps', 'steps']]) $(id).value = from ? from[k] : '';
+  $('fGenre').value = from ? from.genre : GENRES[0]; $('fPhoto').value = ''; $('formErr').textContent = '';
   $('fPrev').hidden = !r?.thumb; if (r?.thumb) $('fPrev').src = r.thumb;
   $('cancel').href = r ? `#/r/${r.id}` : '#/';
 }
@@ -377,13 +470,14 @@ function route(fromData = false) {
   if (!data) return show('vLoad');
   const [, page, id] = place.split('/');
   // 入力中に、ほかの人の更新で欄が消えないようにする
-  if (fromData && ['new', 'edit', 'members'].includes(page) && $('vLoad').hidden) return;
+  if (fromData && ['new', 'edit', 'import', 'members'].includes(page) && $('vLoad').hidden) return;
   const r = id && data.recipes.find(x => x.id === id);
   if ((page === 'r' || page === 'edit') && !r) { toast('このレシピは見つかりませんでした。'); return go('#/'); }
   if (page === 'members' && !me.admin) return go('#/');
   if (page !== 'r') shownId = null;
   if (page === 'r') { detail(r); show('vDetail'); }
   else if (page === 'new' || page === 'edit') { openForm(page === 'edit' ? r : null); show('vForm'); }
+  else if (page === 'import') { preview(); show('vImport'); }
   else if (page === 'members') { $('memErr').textContent = ''; show('vMembers'); $('members').innerHTML = '<li>読み込んでいます…</li>'; call('members').then(memberList, e => { $('members').innerHTML = ''; $('memErr').textContent = reason(e); }); }
   else if (page === 'likes') { likesPage(); show('vLikes'); }
   else { list(); show('vList'); }
@@ -425,7 +519,29 @@ $('form').onsubmit = e => {
   const d = { title: $('fTitle').value.trim(), name: $('fName').value.trim(), genre: $('fGenre').value, ingredients: $('fIng').value.trim(), steps: $('fSteps').value.trim(), photoId: editing?.photoId || '', thumb: editing?.thumb || '' };
   const miss = [['fTitle', d.title, 'タイトル'], ['fName', d.name, '料理名'], ['fIng', d.ingredients, '材料']].find(x => !x[1]);
   if (miss) { $('formErr').textContent = `${miss[2]}を入力してください。`; $(miss[0]).focus(); return; }
-  busy($('save'), $('formErr'), async () => { const id = await store.save(editing, d, await photoJob); toast('保存しました'); go(`#/r/${id}`); });
+  busy($('save'), $('formErr'), async () => { const id = await store.save(editing, d, await photoJob); if (fromImport) $('impText').value = ''; toast('保存しました'); go(`#/r/${id}`); });
+};
+$('impText').oninput = preview;
+$('impCopy').onclick = () => copy(FORMAT, 'フォーマットをコピーしました');
+$('impFile').onchange = async () => {
+  const files = [...$('impFile').files]; $('impFile').value = '';
+  if (files.some(f => f.size > 300000)) { $('impErr').textContent = 'ファイルが大きすぎます。文章だけのファイルを選んでください。'; return; }
+  const texts = await Promise.all(files.map(async f => { const b = await f.arrayBuffer(); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('shift_jis').decode(b); } }));
+  $('impText').value = [$('impText').value.trim(), ...texts].filter(Boolean).join('\n\n'); preview();
+};
+$('impForm').onsubmit = e => {
+  e.preventDefault(); if ($('impGo').hidden || $('impGo').disabled) return;
+  if (found.length === 1) { draft = found[0]; return go('#/new'); }
+  const all = found, n = all.length; let done = 0; $('impText').readOnly = $('impFile').disabled = true;
+  busy($('impGo'), $('impErr'), async () => {
+    try { for (const d of all) { $('impGo').textContent = `${done + 1}／${n}件目を投稿しています…`; await store.save(null, d, null); done++; } }
+    finally {
+      // 途中で止まったら、まだのものだけを残す（もう一度押しても二重にならないように）
+      $('impText').value = all.slice(done).map(d => d.raw).join('\n\n'); $('impText').readOnly = $('impFile').disabled = false; preview();
+      if (done) toast(`${done}件を投稿しました`);
+    }
+    if (place === '#/import') go('#/');
+  });
 };
 $('repForm').onsubmit = e => {
   e.preventDefault(); const r = current(), text = $('repText').value.trim();
