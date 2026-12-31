@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://script.google.com https://script.googleusercontent.com; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>みんなのレシピ</title>
+<style>
+:root{--bg:#f3f6f1;--card:#fff;--ink:#22302a;--sub:#5b6a62;--line:#d5ddd6;--main:#25624a;--on:#fff;--tint:#dfeae0;--red:#b3362b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#18201c;--card:#222c27;--ink:#e8efe9;--sub:#a5b3aa;--line:#3a4740;--main:#8fd0b0;--on:#12241b;--tint:#2d3d34;--red:#ff9a8e}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow-wrap:anywhere}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;padding:12px 16px;max-width:1000px;margin:auto}
+.brand{font-size:20px;font-weight:700;color:var(--ink);text-decoration:none}
+#who{display:flex;gap:14px;align-items:center;font-size:14px}
+main{max-width:1000px;margin:auto;padding:8px 16px 80px}
+#demoBar{margin:0;padding:6px 16px;background:var(--tint);text-align:center;font-size:14px}
+a{color:var(--main)}h1{font-size:22px}h2{font-size:18px;margin:32px 0 8px}
+input,select,textarea,button,.btn{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:9px 12px}
+input,textarea,#form select{width:100%}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+button:disabled{cursor:wait;filter:grayscale(1)}
+.main{background:var(--main);color:var(--on);border-color:var(--main)}
+.danger{color:var(--red)}.link{border:0;background:none;padding:6px 0;color:var(--main);text-decoration:underline}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.sub{color:var(--sub);font-size:14px}.err{color:var(--red);font-size:14px;margin:6px 0;min-height:1.7em}
+.bar{display:flex;gap:10px}.bar input{min-width:0}
+#genres{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+#genres button{border-radius:99px;padding:5px 14px;font-size:14px}
+#genres [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.card{background:var(--card);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none;border:1px solid var(--line)}
+.card:hover{border-color:var(--main)}
+.pic{display:grid;place-items:center;aspect-ratio:4/3;background:var(--tint);color:var(--sub);font-size:14px}
+.pic img{width:100%;height:100%;object-fit:cover}
+.card .body{padding:12px 14px}.card b{display:block;font-size:17px;line-height:1.5}
+#detail .pic{border-radius:10px;overflow:hidden;margin:12px 0;max-height:440px;width:100%}
+#detail h1{margin:0 0 4px;font-size:26px;line-height:1.4}#detail p{margin:0}
+#detail li{padding:3px 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+#reports>div,#hist>div,#members li{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:12px;justify-content:space-between;align-items:start}
+.keep{white-space:pre-wrap}#members{list-style:none;padding:0}
+form label{display:block;margin:16px 0 4px;font-size:14px;font-weight:600}
+#vForm,#vMembers,#vDetail{max-width:680px;margin:auto}
+#fPrev{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:10px;margin-bottom:8px}
+.gate{max-width:440px;margin:12vh auto;text-align:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 18px;max-width:90vw}
+#toast:empty{display:none}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:400px}dialog::backdrop{background:#0008}
+.grow{flex:1;min-width:0}#members input{margin-top:6px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#/">みんなのレシピ</a>
+  <div id="who" hidden>
+    <span id="myName"></span>
+    <a id="toMembers" href="#/members" hidden>参加者</a>
+  </div>
+</header>
+<main>
+  <section id="vLoad"><p>読み込んでいます…</p></section>
+
+  <section id="vGate" class="gate" hidden>
+    <h1 id="gateTitle"></h1>
+    <p id="gateText"></p>
+    <button id="retry">もう一度読み込む</button>
+  </section>
+
+  <section id="vList" hidden>
+    <div class="bar">
+      <input id="q" type="search" placeholder="料理名・材料でさがす" aria-label="料理名・材料でさがす">
+      <a class="btn main" href="#/new">レシピを投稿</a>
+    </div>
+    <div id="genres" role="group" aria-label="ジャンル"></div>
+    <div id="grid"></div>
+  </section>
+
+  <section id="vDetail" hidden>
+    <a href="#/">一覧へ戻る</a>
+    <article id="detail"></article>
+    <div class="acts">
+      <a id="edit" class="btn">編集する</a>
+      <button id="histBtn" aria-expanded="false">変更履歴</button>
+      <button id="del" class="danger">削除する</button>
+    </div>
+    <div id="hist" hidden></div>
+    <h2>作ったレポ</h2>
+    <div id="reports"></div>
+    <p id="ownNote" class="sub">自分のレシピには、レポを書けません。</p>
+    <form id="repForm" novalidate>
+      <label for="repText">作ってみた感想</label>
+      <textarea id="repText" rows="3" maxlength="500" aria-describedby="repErr"></textarea>
+      <p id="repErr" class="err" aria-live="polite"></p>
+      <button class="main">レポを送る</button>
+    </form>
+  </section>
+
+  <section id="vForm" hidden>
+    <h1 id="formTitle"></h1>
+    <form id="form" novalidate>
+      <label for="fPhoto">料理写真</label>
+      <img id="fPrev" alt="選んだ写真" hidden>
+      <input id="fPhoto" type="file" accept="image/*">
+      <label for="fTitle">タイトル（ひとことアピール）</label>
+      <input id="fTitle" maxlength="60" placeholder="例：10分でできる、お弁当の定番">
+      <label for="fName">料理名</label>
+      <input id="fName" maxlength="40" placeholder="例：鶏の照り焼き">
+      <label for="fGenre">ジャンル</label>
+      <select id="fGenre"></select>
+      <label for="fIng">材料（1行に1つ）</label>
+      <textarea id="fIng" rows="6" maxlength="3000"></textarea>
+      <label for="fSteps">作り方（1行に1手順・なくても可）</label>
+      <textarea id="fSteps" rows="6" maxlength="6000"></textarea>
+      <p id="formErr" class="err" aria-live="polite"></p>
+      <div class="acts"><button id="save" class="main">保存する</button><a id="cancel" class="btn">やめる</a></div>
+    </form>
+  </section>
+
+  <section id="vMembers" hidden>
+    <a href="#/">一覧へ戻る</a>
+    <h1>参加者</h1>
+    <p class="sub">1人に1つ、専用のリンクがあります。本人にだけ送ってください。リンクを持っている人は、その人として入れます。</p>
+    <ul id="members"></ul>
+    <form id="memForm" novalidate>
+      <label for="mName">加える人の名前</label><input id="mName" maxlength="20" autocomplete="off">
+      <p id="memErr" class="err" aria-live="polite"></p>
+      <button class="main">加えてリンクを作る</button>
+    </form>
+  </section>
+</main>
+<div id="toast" aria-live="polite"></div>
+<dialog id="ask"><p id="askText"></p><form method="dialog" class="acts"><button value="no">やめる</button><button id="askYes" value="yes" class="danger"></button></form></dialog>
+<script>
+(() => {
+// 保存先（Google）の受け口。ここだけでは何も読めず、参加者ごとの鍵が必要
+const API = 'https://script.google.com/macros/s/AKfycbzqkAmmqg212AKgRKL_SS7xezB2vTamZUq_ZX0sUovWve7ze6mUJcgAJy6BOckSDXXt/exec';
+// 住所は「#k=鍵/ページ」。# から後ろは、GitHubにもGoogleにも送られない
+const readUrl = () => { const m = location.hash.match(/^#k=([0-9a-f]{64})(\/.*)?$/); return { token: m ? m[1] : '', place: '#' + (m && m[2] || '/') }; };
+let { token, place } = readUrl();
+const stampOf = t => ({ toMillis: () => t });
+async function call(action, args = {}) {
+  let r;
+  try {
+    const res = await fetch(API, { method: 'POST', body: JSON.stringify([token, action, args]), credentials: 'omit' });
+    r = await res.json();
+  } catch (e) { console.error(e); throw Object.assign(new Error(), { code: 'unavailable' }); }
+  if (!r.ok) throw Object.assign(new Error(r.code), { code: r.code });
+  return r.data;
+}
+const store = {
+  thumbs: new Map(), photos: new Map(), seq: 0,
+  take(d, seq) {
+    if (seq < this.shown) return; this.shown = seq;
+    const wrap = r => ({ ...r, createdAt: stampOf(r.createdAt), ...(r.updatedAt && { updatedAt: stampOf(r.updatedAt) }) });
+    me = d.me; data = { recipes: d.recipes.map(wrap), reports: d.reports.map(wrap) };
+    this.fill(); this.want(data.recipes.map(r => r.photoId)).catch(console.error);
+  },
+  shown: 0,
+  fill() { data.recipes.forEach(r => { r.thumb = this.thumbs.get(r.photoId) || ''; }); },
+  async want(ids) {
+    const need = [...new Set(ids)].filter(i => i && !this.thumbs.has(i));
+    for (let i = 0; i < need.length; i += 40) {
+      const part = need.slice(i, i + 40); part.forEach(x => this.thumbs.set(x, ''));
+      try { (await call('thumbs', { ids: part })).forEach(t => this.thumbs.set(t.id, t.thumb)); }
+      catch (e) { part.forEach(x => this.thumbs.delete(x)); throw e; }
+      this.fill(); route(true);
+    }
+  },
+  async send(action, args) { const seq = ++this.seq, d = await call(action, args); this.take(d, seq); return d; },
+  load() { return this.send('load'); },
+  async photo(id) { if (!this.photos.has(id)) this.photos.set(id, await call('photo', { id })); return this.photos.get(id); },
+  async save(old, d, photo) {
+    const { title, name, genre, ingredients, steps, photoId } = d;
+    return (await this.send('save', { id: old?.id, version: old?.version, title, name, genre, ingredients, steps, photoId, photo })).savedId;
+  },
+  history: async id => (await call('history', { id })).map(h => ({ ...h, updatedAt: stampOf(h.updatedAt) })),
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const lines = s => s.split('\n').map(x => x.trim()).filter(Boolean);
+const day = t => t ? new Date(t.toMillis()).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const GENRES = ['和食', '洋食', '中華', 'お菓子', 'その他'];
+const VIEWS = ['vLoad', 'vGate', 'vList', 'vDetail', 'vForm', 'vMembers'];
+let me = null, data = null, genre = 'すべて', editing = null, photoJob = null, shownId = null, toastTimer;
+
+const show = v => VIEWS.forEach(x => { $(x).hidden = x !== v; });
+const toast = m => { $('toast').textContent = m; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 4000); };
+const setUrl = (h, replace) => history[replace ? 'replaceState' : 'pushState'](null, '', '#k=' + token + h.slice(1));
+function go(h, replace) {
+  if (h !== place) setUrl(h, replace);
+  place = h; route();
+}
+const reason = e => ({
+  conflict: 'ほかの人が先に編集しました。入力した内容を控えてから、レシピを開き直してください。',
+  gone: 'このレシピは削除されています。', exists: 'その名前は使われています。区別できる名前にしてください。',
+  forbidden: 'この操作は許可されていません。', invalid: '入力内容を確認してください。', busy: '混み合っています。少し待ってからもう一度お試しください。',
+  denied: 'このリンクは使えなくなっています。主催者に確認してください。', unavailable: 'つながりませんでした。電波の良いところでもう一度お試しください。',
+  photo: 'この写真は読み込めませんでした。JPEGかPNGの写真を選んでください。',
+}[e.code] || (console.error(e), 'うまくいきませんでした。もう一度お試しください。'));
+function ask(text, yes) {
+  $('askText').textContent = text; $('askYes').textContent = yes; $('ask').returnValue = 'no'; $('ask').showModal();
+  return new Promise(r => $('ask').addEventListener('close', () => r($('ask').returnValue === 'yes'), { once: true }));
+}
+async function busy(btn, err, fn) {
+  if (btn.disabled) return;
+  btn.disabled = true; if (err) err.textContent = '';
+  try { await fn(); } catch (e) { err ? err.textContent = reason(e) : toast(reason(e)); } finally { btn.disabled = false; }
+}
+
+// 写真は小さくして保存する（撮影場所などの付帯情報もここで消える）
+async function shrink(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw Object.assign(new Error(), { code: 'photo' }); }
+  const make = (max, limit) => {
+    for (let size = max, q = .82; ; size *= .85, q = Math.max(.5, q - .06)) {
+      const k = Math.min(1, size / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', q);
+      if (url.length <= limit) return url;
+    }
+  };
+  const out = { full: make(1920, 2500000), thumb: make(480, 45000) };
+  bmp.close(); return out;
+}
+
+const pic = r => `<div class="pic">${r.thumb ? `<img src="${esc(r.thumb)}" alt="${esc(r.name)}">` : r.photoId ? '写真を読み込み中…' : '写真はまだありません'}</div>`;
+function list() {
+  $('genres').innerHTML = ['すべて', ...GENRES].map(g => `<button data-g="${g}" aria-pressed="${g === genre}">${g}</button>`).join('');
+  const q = $('q').value.trim().toLowerCase();
+  const hit = data.recipes.filter(r => (genre === 'すべて' || r.genre === genre) && `${r.title}\n${r.name}\n${r.ingredients}`.toLowerCase().includes(q))
+    .sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+  $('grid').innerHTML = hit.map(r => `<a class="card" href="#/r/${esc(r.id)}">${pic(r)}<div class="body"><span class="sub">${esc(r.title)}</span><b>${esc(r.name)}</b><span class="sub">${esc(r.genre)}　${esc(r.authorName)}　レポ${data.reports.filter(p => p.recipeId === r.id).length}件</span></div></a>`).join('')
+    || `<p>${data.recipes.length ? '見つかりませんでした。言葉やジャンルを変えてみてください。' : 'まだレシピがありません。最初の1品を投稿してみましょう。'}</p>`;
+}
+function detail(r) {
+  const fresh = shownId !== r.id;
+  if (fresh) { shownId = r.id; $('hist').hidden = true; $('histBtn').setAttribute('aria-expanded', 'false'); $('repText').value = ''; $('repErr').textContent = ''; }
+  $('detail').innerHTML = `${pic(r)}<p class="sub">${esc(r.title)}</p><h1>${esc(r.name)}</h1><p class="sub">${esc(r.genre)}　投稿：${esc(r.authorName)}${r.version > 1 ? `　最終編集：${esc(r.updatedByName)}（${day(r.updatedAt)}）` : ''}</p>
+    <h2>材料</h2><ul>${lines(r.ingredients).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${lines(r.steps).length ? `<h2>作り方</h2><ol>${lines(r.steps).map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`;
+  if (r.photoId) store.photo(r.photoId).then(src => { if (shownId === r.id && current()?.photoId === r.photoId) $('detail').querySelector('.pic').innerHTML = `<img src="${esc(src)}" alt="${esc(r.name)}">`; }).catch(() => {});
+  $('edit').href = `#/edit/${r.id}`;
+  $('del').hidden = !(r.authorId === me.id || me.admin);
+  const own = r.authorId === me.id; $('ownNote').hidden = !own; $('repForm').hidden = own;
+  const reps = data.reports.filter(p => p.recipeId === r.id).sort((a, b) => a.createdAt.toMillis() - b.createdAt.toMillis());
+  $('reports').innerHTML = reps.map(p => `<div><span><b>${esc(p.authorName)}</b> <span class="sub">${day(p.createdAt)}</span><br><span class="keep">${esc(p.text)}</span></span>${p.authorId === me.id || me.admin ? `<button class="link" data-rep="${esc(p.id)}">削除</button>` : ''}</div>`).join('') || '<p class="sub">まだレポはありません。</p>';
+}
+async function openForm(r) {
+  editing = r; photoJob = null;
+  $('formTitle').textContent = r ? 'レシピを編集' : 'レシピを投稿';
+  for (const [id, k] of [['fTitle', 'title'], ['fName', 'name'], ['fIng', 'ingredients'], ['fSteps', 'steps']]) $(id).value = r ? r[k] : '';
+  $('fGenre').value = r ? r.genre : GENRES[0]; $('fPhoto').value = ''; $('formErr').textContent = '';
+  $('fPrev').hidden = !r?.thumb; if (r?.thumb) $('fPrev').src = r.thumb;
+  $('cancel').href = r ? `#/r/${r.id}` : '#/';
+}
+function memberList(m) {
+  const mine = m.find(x => x.id === me.id);
+  if (mine) { token = mine.link.split('#k=')[1]; setUrl(place, true); }
+  $('members').innerHTML = m.map(x => `<li data-id="${esc(x.id)}" data-name="${esc(x.name)}"><div class="grow"><b>${esc(x.name)}</b>${x.admin ? '（管理者）' : ''}
+    <input readonly value="${esc(x.link)}" aria-label="${esc(x.name)}さんの専用リンク">
+    <div class="acts"><button data-do="copy">リンクをコピー</button><button data-do="rename">名前を変える</button><button data-do="reissue">リンクを作り直す</button>${x.admin ? '' : '<button data-do="removeMember" class="danger">外す</button>'}</div></div></li>`).join('');
+}
+const current = () => data?.recipes.find(r => r.id === place.split('/')[2]);
+
+function route(fromData = false) {
+  if (!me) return;
+  if (!data) return show('vLoad');
+  const [, page, id] = place.split('/');
+  // 入力中に、ほかの人の更新で欄が消えないようにする
+  if (fromData && ['new', 'edit', 'members'].includes(page) && $('vLoad').hidden) return;
+  const r = id && data.recipes.find(x => x.id === id);
+  if ((page === 'r' || page === 'edit') && !r) { toast('このレシピは見つかりませんでした。'); return go('#/'); }
+  if (page === 'members' && !me.admin) return go('#/');
+  if (page !== 'r') shownId = null;
+  if (page === 'r') { detail(r); show('vDetail'); }
+  else if (page === 'new' || page === 'edit') { openForm(page === 'edit' ? r : null); show('vForm'); }
+  else if (page === 'members') { $('memErr').textContent = ''; show('vMembers'); $('members').innerHTML = '<li>読み込んでいます…</li>'; call('members').then(memberList, e => { $('members').innerHTML = ''; $('memErr').textContent = reason(e); }); }
+  else { list(); show('vList'); }
+  if (!fromData) scrollTo(0, 0);
+}
+function gate(title, text, retry) { $('gateTitle').textContent = title; $('gateText').textContent = text; $('retry').hidden = !retry; $('who').hidden = true; show('vGate'); }
+async function refresh() {
+  try {
+    await store.load();
+    $('who').hidden = false; $('myName').textContent = me.name; $('toMembers').hidden = !me.admin;
+    route(true);
+  } catch (e) {
+    if (e.code === 'denied') { me = data = null; gate('このリンクでは入れません', '招待された人だけが見られるページです。主催者から届いた専用リンクを、もう一度開いてください。', false); }
+    else if (!data) gate('読み込めませんでした', reason(e), true);
+  }
+}
+
+$('fGenre').innerHTML = GENRES.map(g => `<option>${g}</option>`).join('');
+$('q').oninput = () => list();
+$('genres').onclick = e => { const g = e.target.dataset.g; if (g) { genre = g; list(); $('genres').querySelector(`[data-g="${g}"]`).focus(); } };
+$('retry').onclick = () => { show('vLoad'); refresh(); };
+$('fPhoto').onchange = () => {
+  const f = $('fPhoto').files[0]; $('formErr').textContent = '';
+  if (!f) { photoJob = null; $('fPrev').hidden = !editing?.thumb; if (editing?.thumb) $('fPrev').src = editing.thumb; return; }
+  const job = photoJob = shrink(f);
+  job.then(p => { if (photoJob === job) { $('fPrev').src = p.thumb; $('fPrev').hidden = false; } }, e => { if (photoJob === job) { photoJob = null; $('fPhoto').value = ''; $('formErr').textContent = reason(e); } });
+};
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const d = { title: $('fTitle').value.trim(), name: $('fName').value.trim(), genre: $('fGenre').value, ingredients: $('fIng').value.trim(), steps: $('fSteps').value.trim(), photoId: editing?.photoId || '', thumb: editing?.thumb || '' };
+  const miss = [['fTitle', d.title, 'タイトル'], ['fName', d.name, '料理名'], ['fIng', d.ingredients, '材料']].find(x => !x[1]);
+  if (miss) { $('formErr').textContent = `${miss[2]}を入力してください。`; $(miss[0]).focus(); return; }
+  busy($('save'), $('formErr'), async () => { const id = await store.save(editing, d, await photoJob); toast('保存しました'); go(`#/r/${id}`); });
+};
+$('repForm').onsubmit = e => {
+  e.preventDefault(); const r = current(), text = $('repText').value.trim();
+  if (!text) { $('repErr').textContent = '感想を入力してください。'; $('repText').focus(); return; }
+  busy(e.submitter || $('repForm').querySelector('button'), $('repErr'), async () => { await store.send('report', { id: r.id, text }); $('repText').value = ''; route(true); toast('レポを送りました'); });
+};
+$('reports').onclick = async e => { const id = e.target.dataset.rep; if (id && await ask('このレポを削除しますか？元には戻せません。', '削除する')) busy(e.target, null, async () => { await store.send('removeReport', { id }); route(true); }); };
+$('del').onclick = async () => {
+  const r = current();
+  if (await ask(`「${r.name}」を、写真・履歴・レポごと削除しますか？`, '削除する')) busy($('del'), null, async () => { await store.send('remove', { id: r.id }); go('#/', true); toast('削除しました'); });
+};
+$('histBtn').onclick = () => {
+  if (!$('hist').hidden) { $('hist').hidden = true; $('histBtn').setAttribute('aria-expanded', 'false'); return; }
+  busy($('histBtn'), null, async () => {
+    const id = current().id, h = await store.history(id); if (current()?.id !== id) return;
+    $('hist').innerHTML = h.map((s, i) => `<div><span>${day(s.updatedAt)}　${esc(s.updatedByName)}<br><span class="sub">${esc(s.title)}／${esc(s.name)}</span><details><summary>内容を見る</summary><span class="keep">${esc(s.ingredients)}\n\n${esc(s.steps)}</span></details></span><button data-h="${i}">この内容に戻す</button></div>`).join('') || '<p class="sub">まだ編集されていません。</p>';
+    $('hist').onclick = async e => { const s = h[e.target.dataset.h]; if (s && await ask('この時点の内容に戻しますか？今の内容も履歴に残ります。', '戻す')) busy(e.target, null, async () => { await store.save(current(), s, null); route(true); $('hist').hidden = true; $('histBtn').setAttribute('aria-expanded', 'false'); toast('以前の内容に戻しました'); }); };
+    $('hist').hidden = false; $('histBtn').setAttribute('aria-expanded', 'true');
+  });
+};
+$('memForm').onsubmit = e => {
+  e.preventDefault(); const name = $('mName').value.trim();
+  if (!name) { $('memErr').textContent = '名前を入力してください。'; return; }
+  busy($('memForm').querySelector('button'), $('memErr'), async () => { memberList(await call('addMember', { name })); $('mName').value = ''; toast(`${name}さんのリンクを作りました`); });
+};
+$('members').onclick = async e => {
+  const act = e.target.dataset.do, li = e.target.closest('li'); if (!act) return;
+  const { id, name } = li.dataset, box = li.querySelector('input');
+  if (act === 'copy') {
+    let done = false; try { await navigator.clipboard.writeText(box.value); done = true; } catch { box.select(); done = document.execCommand('copy'); }
+    return toast(done ? `${name}さんのリンクをコピーしました` : 'コピーできませんでした。リンクを長押しして選んでください。');
+  }
+  const args = { id };
+  if (act === 'rename') {
+    if (box.readOnly) { box.dataset.link = box.value; box.readOnly = false; box.maxLength = 20; box.value = name; box.setAttribute('aria-label', '新しい名前'); box.focus(); e.target.textContent = 'この名前にする'; return; }
+    args.name = box.value.trim(); if (!args.name) return toast('名前を入力してください。');
+  }
+  if (act === 'reissue' && !await ask(`${name}さんのリンクを作り直しますか？今のリンクは使えなくなります。`, '作り直す')) return;
+  if (act === 'removeMember' && !await ask(`${name}さんを参加者から外しますか？投稿したレシピは残ります。`, '外す')) return;
+  busy(e.target, null, async () => { memberList(await call(act === 'rename' ? 'renameMember' : act, args)); toast(act === 'reissue' ? '新しいリンクを作りました。本人に送り直してください。' : '変更しました'); });
+};
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } });
+addEventListener('popstate', () => { const u = readUrl(); if (u.token !== token) return location.reload(); place = u.place; route(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(); });
+setInterval(() => { if (!document.hidden && me) refresh(); }, 120000);
+refresh();
+})();
+</script>
+</body>
+</html>
