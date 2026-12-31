@@ -75,6 +75,7 @@ form label{display:block;margin:20px 0 6px;font-size:15px;font-weight:800}
 #nav a:hover{background:var(--soft)}#nav [aria-current]{color:var(--ink);background:var(--sky)}#nav .add,#nav .add:hover{background:var(--ink);color:#fff}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 24px;max-width:90vw;width:max-content;font-weight:700;z-index:3}
 #toast:empty{display:none}
+#joinForm{text-align:left}#joinForm .main{width:100%;margin-top:6px;padding:13px}#invite{background:#fff3c4;border-radius:26px;padding:16px 22px;margin:18px 0 28px}#invite p{margin:0 0 10px}#invite form label{margin-top:20px}#invite input,#invite button{background-color:#fff}#invite .main{background-color:var(--ink)}
 dialog{border:0;border-radius:30px;color:var(--ink);max-width:400px;padding:16px 28px}dialog::backdrop{background:#35344a80}
 .grow{flex:1;min-width:0}#members input{margin-top:8px;font-size:14px}#members .acts{margin:12px 0 4px}#members .acts button{font-size:14px;padding:6px 14px}
 @media(max-width:560px){header{border-radius:0 0 28px 28px;padding:12px 16px}.brand{font-size:20px;gap:7px}.brand svg{width:44px;height:44px}#who{font-size:13px;gap:8px}main{padding:16px 16px 120px}
@@ -100,6 +101,15 @@ dialog{border:0;border-radius:30px;color:var(--ink);max-width:400px;padding:16px
     <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 12c11 0 17 8 23 19l23 43c10 19 1 33-17 33H31c-18 0-27-14-17-33l23-43c6-11 12-19 23-19Z" fill="#fff"/><path d="M41 80h38v27H41Z" fill="#3f4460"/><g fill="#35344a"><circle cx="49" cy="58" r="3.4"/><circle cx="71" cy="58" r="3.4"/></g><path d="M55.5 61.5q4.5 5 9 0" fill="none" stroke="#35344a" stroke-width="2.6" stroke-linecap="round"/><g fill="#ff9db5" opacity=".85"><ellipse cx="41" cy="64" rx="4.6" ry="3"/><ellipse cx="79" cy="64" rx="4.6" ry="3"/></g></svg>
     <h1 id="gateTitle"></h1>
     <p id="gateText"></p>
+    <form id="joinForm" novalidate hidden>
+      <label for="jName">あなたの名前</label>
+      <input id="jName" maxlength="20" autocomplete="nickname" placeholder="みんなに見える名前（ニックネームでOK）">
+      <label for="jPass">合言葉</label>
+      <input id="jPass" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p id="joinErr" class="err" aria-live="polite"></p>
+      <button class="main">はいる</button>
+      <p class="sub">次からは入力なしで開けます。別のスマホなどで聞かれたら、同じ名前を入れると続きから使えます。</p>
+    </form>
     <button id="retry">もう一度読み込む</button>
   </section>
 
@@ -158,13 +168,18 @@ dialog{border:0;border-radius:30px;color:var(--ink);max-width:400px;padding:16px
   <section id="vMembers" hidden>
     <a class="back" href="#/">← 一覧へ</a>
     <h1>参加者</h1>
-    <p class="sub">1人に1つ、専用のリンクがあります。本人にだけ送ってください。リンクを持っている人は、その人として入れます。</p>
+    <div id="invite">
+      <p id="inviteText"></p>
+      <button id="copyInvite" class="main">招待文をコピー</button>
+      <form id="passForm" novalidate>
+        <label for="pNew">合言葉を決める・変える（6文字以上）</label>
+        <input id="pNew" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p id="passErr" class="err" aria-live="polite"></p>
+        <button>この合言葉にする</button>
+      </form>
+    </div>
+    <p id="memErr" class="err" aria-live="polite"></p>
     <ul id="members"></ul>
-    <form id="memForm" novalidate>
-      <label for="mName">加える人の名前</label><input id="mName" maxlength="20" autocomplete="off">
-      <p id="memErr" class="err" aria-live="polite"></p>
-      <button class="main">加えてリンクを作る</button>
-    </form>
   </section>
 </main>
 <nav id="nav" aria-label="メニュー" hidden>
@@ -176,11 +191,14 @@ dialog{border:0;border-radius:30px;color:var(--ink);max-width:400px;padding:16px
 <dialog id="ask"><p id="askText"></p><form method="dialog" class="acts"><button value="no">やめる</button><button id="askYes" value="yes" class="danger"></button></form></dialog>
 <script>
 (() => {
-// 保存先（Google）の受け口。ここだけでは何も読めず、参加者ごとの鍵が必要
+// 保存先（Google）の受け口。ここだけでは何も読めず、合言葉で入った人の鍵が必要
 const API = 'https://script.google.com/macros/s/AKfycbzqkAmmqg212AKgRKL_SS7xezB2vTamZUq_ZX0sUovWve7ze6mUJcgAJy6BOckSDXXt/exec';
-// 住所は「#k=鍵/ページ」。# から後ろは、GitHubにもGoogleにも送られない
-const readUrl = () => { const m = location.hash.match(/^#k=([0-9a-f]{64})(\/.*)?$/); return { token: m ? m[1] : '', place: '#' + (m && m[2] || '/') }; };
-let { token, place } = readUrl();
+// 合言葉で入ると、その人の鍵がこの端末に残り、次からはそのまま開ける。住所には鍵を出さない（そのまま人に送っても安全なように）
+// 管理者だけは「#k=鍵」のリンクでも入れる。開いたらすぐ端末に移して、住所から消す
+const box = { get() { try { return localStorage.getItem('minna-recipe') || ''; } catch { return ''; } }, set(v) { try { v ? localStorage.setItem('minna-recipe', v) : localStorage.removeItem('minna-recipe'); } catch (e) { console.error(e); } } };
+const readUrl = () => { const m = location.hash.match(/^#(?:k=([0-9a-f]{64}))?(\/.*)?$/); return { key: m && m[1] || '', place: '#' + (m && m[2] || '/') }; };
+let place = readUrl().place, token = readUrl().key || box.get();
+history.replaceState(null, '', place);
 const stampOf = t => ({ toMillis: () => t });
 async function call(action, args = {}) {
   let r;
@@ -242,7 +260,7 @@ const show = v => {
   $('nav').querySelectorAll('a').forEach(a => a.getAttribute('href') === place ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 };
 const toast = m => { $('toast').textContent = m; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 4000); };
-const setUrl = (h, replace) => history[replace ? 'replaceState' : 'pushState'](null, '', '#k=' + token + h.slice(1));
+const setUrl = (h, replace) => history[replace ? 'replaceState' : 'pushState'](null, '', h);
 function go(h, replace) {
   if (h !== place) setUrl(h, replace);
   place = h; route();
@@ -251,7 +269,7 @@ const reason = e => ({
   conflict: 'ほかの人が先に編集しました。入力した内容を控えてから、レシピを開き直してください。',
   gone: 'このレシピは削除されています。', exists: 'その名前は使われています。区別できる名前にしてください。',
   forbidden: 'この操作は許可されていません。', invalid: '入力内容を確認してください。', busy: '混み合っています。少し待ってからもう一度お試しください。',
-  denied: 'このリンクは使えなくなっています。主催者に確認してください。', unavailable: 'つながりませんでした。電波の良いところでもう一度お試しください。',
+  denied: 'もう一度、合言葉を入れて入り直してください。', pass: '合言葉が違います。', wait: '間違いが続いたため、入口を一時的に閉じています。10分ほどたってからお試しください。', closed: 'まだ合言葉が決まっていません。主催者に聞いてみてください。', unavailable: 'つながりませんでした。電波の良いところでもう一度お試しください。',
   photo: 'この写真は読み込めませんでした。JPEGかPNGの写真を選んでください。',
 }[e.code] || (console.error(e), 'うまくいきませんでした。もう一度お試しください。'));
 function ask(text, yes) {
@@ -335,11 +353,22 @@ async function openForm(r) {
   $('cancel').href = r ? `#/r/${r.id}` : '#/';
 }
 function memberList(m) {
-  const mine = m.find(x => x.id === me.id);
-  if (mine) { token = mine.link.split('#k=')[1]; setUrl(place, true); }
-  $('members').innerHTML = m.map(x => `<li data-id="${esc(x.id)}" data-name="${esc(x.name)}"><div class="grow"><b>${esc(x.name)}</b>${x.admin ? '（管理者）' : ''}
-    <input readonly value="${esc(x.link)}" aria-label="${esc(x.name)}さんの専用リンク">
-    <div class="acts"><button data-do="copy">リンクをコピー</button><button data-do="rename">名前を変える</button><button data-do="reissue">リンクを作り直す</button>${x.admin ? '' : '<button data-do="removeMember" class="danger">外す</button>'}</div></div></li>`).join('');
+  const mine = m.list.find(x => x.admin);
+  if (me.admin && mine) { token = mine.link.split('#k=')[1]; box.set(token); }
+  invite = m.pass ? `みんなのレシピ\n${m.site}\n合言葉：${m.pass}` : '';
+  $('inviteText').innerHTML = m.pass ? `このURLと合言葉を送ると、誰でも同じように入れます。<br><b>${esc(m.site)}</b><br>合言葉：<b>${esc(m.pass)}</b>` : '<b>まず合言葉を決めてください。</b>決めるまで、ほかの人は入れません。';
+  $('copyInvite').hidden = !m.pass;
+  $('members').innerHTML = m.list.map(x => `<li data-id="${esc(x.id)}" data-name="${esc(x.name)}"><div class="grow"><b>${esc(x.name)}</b>${x.admin ? '（管理者）' : ''}
+    <input hidden maxlength="20" value="${esc(x.name)}" aria-label="新しい名前">
+    <div class="acts"><button data-do="rename">名前を変える</button>${x.admin ? '<button data-do="copy">自分用リンクをコピー</button><button data-do="reissue">自分用リンクを作り直す</button>' : '<button data-do="removeMember" class="danger">外す</button>'}</div></div></li>`).join('');
+  adminLink = mine ? mine.link : '';
+}
+let invite = '', adminLink = '';
+async function copy(text, done) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+  toast(ok ? done : 'コピーできませんでした。文字を長押しして選んでください。');
 }
 const current = () => data?.recipes.find(r => r.id === place.split('/')[2]);
 
@@ -360,15 +389,18 @@ function route(fromData = false) {
   else { list(); show('vList'); }
   if (!fromData) scrollTo(0, 0);
 }
-function gate(title, text, retry) { $('gateTitle').textContent = title; $('gateText').textContent = text; $('retry').hidden = !retry; $('who').hidden = true; show('vGate'); }
+function gate(title, text, retry) { $('gateTitle').textContent = title; $('gateText').textContent = text; $('retry').hidden = !retry; $('joinForm').hidden = true; $('who').hidden = true; show('vGate'); }
+function askJoin(note = '') { gate('ようこそ！', note || '知り合いだけのレシピ帳です。名前と合言葉を入れてください。', false); $('joinForm').hidden = false; }
 async function refresh() {
+  if (!token) return askJoin();
   if (saving.size) return;
   try {
     await store.load();
+    box.set(token);
     $('who').hidden = false; $('myName').textContent = me.name; $('toMembers').hidden = !me.admin;
     route(true);
   } catch (e) {
-    if (e.code === 'denied') { me = data = null; gate('このリンクでは入れません', '招待された人だけが見られるページです。主催者から届いた専用リンクを、もう一度開いてください。', false); }
+    if (e.code === 'denied') { me = data = null; token = ''; box.set(''); askJoin('前の入り方は使えなくなりました。名前と合言葉を入れてください。'); }
     else if (!data) gate('読み込めませんでした', reason(e), true);
   }
 }
@@ -376,6 +408,11 @@ async function refresh() {
 $('fGenre').innerHTML = GENRES.map(g => `<option>${g}</option>`).join('');
 $('q').oninput = () => list();
 $('genres').onclick = e => { const g = e.target.closest('button')?.dataset.g; if (g) { genre = g; list(); $('genres').querySelector(`[data-g="${g}"]`).focus(); } };
+$('joinForm').onsubmit = e => {
+  e.preventDefault(); const name = $('jName').value.trim(), pass = $('jPass').value;
+  if (!name || !pass.trim()) { $('joinErr').textContent = name ? '合言葉を入力してください。' : '名前を入力してください。'; $(name ? 'jPass' : 'jName').focus(); return; }
+  busy($('joinForm').querySelector('button'), $('joinErr'), async () => { token = await call('join', { name, pass }); box.set(token); $('jPass').value = ''; show('vLoad'); await refresh(); });
+};
 $('retry').onclick = () => { show('vLoad'); refresh(); };
 $('fPhoto').onchange = () => {
   const f = $('fPhoto').files[0]; $('formErr').textContent = '';
@@ -409,29 +446,26 @@ $('histBtn').onclick = () => {
     $('hist').hidden = false; $('histBtn').setAttribute('aria-expanded', 'true');
   });
 };
-$('memForm').onsubmit = e => {
-  e.preventDefault(); const name = $('mName').value.trim();
-  if (!name) { $('memErr').textContent = '名前を入力してください。'; return; }
-  busy($('memForm').querySelector('button'), $('memErr'), async () => { memberList(await call('addMember', { name })); $('mName').value = ''; toast(`${name}さんのリンクを作りました`); });
+$('copyInvite').onclick = () => copy(invite, '招待文をコピーしました');
+$('passForm').onsubmit = e => {
+  e.preventDefault(); const pass = $('pNew').value.replace(/\s/g, '');
+  if (pass.length < 6) { $('passErr').textContent = '6文字以上で決めてください。'; $('pNew').focus(); return; }
+  busy($('passForm').querySelector('button'), $('passErr'), async () => { memberList(await call('setPass', { pass })); $('pNew').value = ''; toast('合言葉を決めました'); });
 };
 $('members').onclick = async e => {
   const act = e.target.dataset.do, li = e.target.closest('li'); if (!act) return;
-  const { id, name } = li.dataset, box = li.querySelector('input');
-  if (act === 'copy') {
-    let done = false; try { await navigator.clipboard.writeText(box.value); done = true; } catch { box.select(); done = document.execCommand('copy'); }
-    return toast(done ? `${name}さんのリンクをコピーしました` : 'コピーできませんでした。リンクを長押しして選んでください。');
-  }
-  const args = { id };
+  const { id, name } = li.dataset, field = li.querySelector('input'), args = { id };
+  if (act === 'copy') return copy(adminLink, '自分用リンクをコピーしました。人には送らないでください');
   if (act === 'rename') {
-    if (box.readOnly) { box.dataset.link = box.value; box.readOnly = false; box.maxLength = 20; box.value = name; box.setAttribute('aria-label', '新しい名前'); box.focus(); e.target.textContent = 'この名前にする'; return; }
-    args.name = box.value.trim(); if (!args.name) return toast('名前を入力してください。');
+    if (field.hidden) { field.hidden = false; field.focus(); e.target.textContent = 'この名前にする'; return; }
+    args.name = field.value.trim(); if (!args.name) return toast('名前を入力してください。');
   }
-  if (act === 'reissue' && !await ask(`${name}さんのリンクを作り直しますか？今のリンクは使えなくなります。`, '作り直す')) return;
-  if (act === 'removeMember' && !await ask(`${name}さんを参加者から外しますか？投稿したレシピは残ります。`, '外す')) return;
-  busy(e.target, null, async () => { memberList(await call(act === 'rename' ? 'renameMember' : act, args)); toast(act === 'reissue' ? '新しいリンクを作りました。本人に送り直してください。' : '変更しました'); });
+  if (act === 'reissue' && !await ask('自分用リンクを作り直しますか？今のリンクと、ほかの端末は使えなくなります。', '作り直す')) return;
+  if (act === 'removeMember' && !await ask(`${name}さんを外しますか？投稿したレシピは残ります。合言葉を知っていればまた入れるので、入れたくないときは合言葉も変えてください。`, '外す')) return;
+  busy(e.target, null, async () => { memberList(await call(act === 'rename' ? 'renameMember' : act, args)); toast('変更しました'); });
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-like]'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); toggleLike(b.dataset.like); return; } const a = e.target.closest('a[href^="#/"]'); if (a) { e.preventDefault(); go(a.getAttribute('href')); } });
-addEventListener('popstate', () => { const u = readUrl(); if (u.token !== token) return location.reload(); place = u.place; route(); });
+addEventListener('popstate', () => { const u = readUrl(); if (u.key) return location.reload(); place = u.place; route(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(); });
 setInterval(() => { if (!document.hidden && me) refresh(); }, 120000);
 refresh();
